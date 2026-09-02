@@ -6,85 +6,71 @@
     <title>Track Goals</title>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="styles.css" />
   </head>
   <body>
     <div class="app-shell">
-      <aside class="profile-panel">
-        <div class="profile-header">
-          <div class="avatar" id="profileAvatar">--</div>
-          <div>
-            <p class="eyebrow">Profile</p>
-            <h1 id="profileNameDisplay">Study Profile</h1>
+      <main class="main-panel view-panel active" id="dashboard">
+        <header class="site-header">
+          <div class="brand-lockup">
+            <span class="brand-mark">TG</span>
+            <span>Track Goals</span>
           </div>
-        </div>
+          <a class="profile-tab" id="profile" href="#profile">
+            <span class="profile-tab-avatar" id="profileTabAvatar">P</span>
+            <div>
+              <strong id="profileTabName">Profile</strong>
+              <small>Account settings</small>
+            </div>
+          </a>
+        </header>
 
-        <div class="profile-form">
-          <label>
-            <span>Name</span>
-            <input id="profileName" type="text" placeholder="Your name" />
-          </label>
-          <label>
-            <span>Focus</span>
-            <input id="profileFocus" type="text" placeholder="Current focus" />
-          </label>
-        </div>
-
-        <div class="mini-stats">
-          <div>
-            <strong id="profileObjectiveTotal">0</strong>
-            <span>Objectives</span>
-          </div>
-          <div>
-            <strong id="profileTopicTotal">0</strong>
-            <span>Topics</span>
-          </div>
-          <div>
-            <strong id="profileCompletionTotal">0%</strong>
-            <span>Done</span>
-          </div>
-        </div>
-
-        <div class="upcoming-goals">
-          <div class="section-head compact">
-            <h2>Goals</h2>
-          </div>
-          <div id="upcomingGoals" class="goal-list"></div>
-        </div>
-      </aside>
-
-      <main class="main-panel">
         <header class="topbar">
           <div>
             <p class="eyebrow">Dashboard</p>
-            <h2>Progress</h2>
+            <h2>Your progress</h2>
           </div>
           <button id="resetData" class="secondary-btn" type="button">Reset data</button>
         </header>
 
-        <section class="summary-grid">
-          <article class="stat-card accent">
-            <span>Total Objectives</span>
-            <strong id="totalObjectives">0</strong>
+          <section class="overview-layout" aria-label="Progress overview">
+          <section class="summary-grid" aria-label="Goal pulse">
+          <article class="pulse-card pulse-card-primary">
+            <span class="pulse-icon">◎</span>
+            <div><strong id="totalObjectives">0</strong><span>Active goals</span></div>
+            <small>Keep your focus visible</small>
           </article>
-          <article class="stat-card">
-            <span>Completed</span>
-            <strong id="completedObjectives">0</strong>
+          <article class="pulse-card pulse-card-warm">
+            <span class="pulse-icon">↗</span>
+            <div><strong id="completedObjectives">0</strong><span>Goals completed</span></div>
+            <small>Finished with intention</small>
           </article>
-          <article class="stat-card">
-            <span>Topics tracked</span>
-            <strong id="totalTopics">0</strong>
+          <article class="pulse-card pulse-card-cool">
+            <span class="pulse-icon">◌</span>
+            <div><strong id="totalTopics">0</strong><span>Steps in motion</span></div>
+            <small>Small actions add up</small>
           </article>
-          <article class="stat-card">
-            <span>Topics done</span>
-            <strong id="doneTopics">0</strong>
+          <article class="pulse-card pulse-card-dark">
+            <span class="pulse-icon">✓</span>
+            <div><strong id="doneTopics">0</strong><span>Steps completed</span></div>
+            <small>Momentum is building</small>
           </article>
-        </section>
+          </section>
 
-        <section class="panel add-subject-panel">
+            <article class="panel progress-overview">
+              <div class="section-head">
+                <h2>Progress by goal</h2>
+                <span class="metric-chip" id="dashboardCompletion">0%</span>
+              </div>
+              <div id="dashboardBars" class="dashboard-bars"></div>
+              <p id="dashboardStatus">Add your first topic to start tracking progress.</p>
+            </article>
+          </section>
+
+          <section class="panel add-subject-panel" id="goals">
           <div class="section-head">
-            <h2>Add Goal</h2>
+              <h2>Add Goal</h2>
           </div>
           <form id="objectiveForm" class="subject-form">
             <label>
@@ -93,27 +79,71 @@
             </label>
             <label>
               <span>Notes</span>
-              <textarea id="objectiveNotes" name="objectiveNotes" rows="2" placeholder="What are you focusing on?"></textarea>
+              <textarea id="objectiveNotes" name="objectiveNotes" placeholder="What are you focusing on?"></textarea>
             </label>
             <label>
               <span>Completion date & time</span>
-              <input 
-                id="objectiveGoal" 
-                name="objectiveGoal" 
-                type="text" 
-                placeholder="Select date & time"
-                onfocus="this.type='datetime-local'"
-                onblur="if(!this.value) this.type='text'" />
+              <div class="date-time-fields">
+                <label>
+                  <input id="objectiveDate" name="objectiveDate" type="date" aria-label="Completion date" />
+                </label>
+                <label>
+                  <input id="objectiveTime" name="objectiveTime" type="time" aria-label="Completion time" />
+                </label>
+              </div>
+              <small class="date-time-error" role="alert"></small>
             </label>
-            <button type="submit">Save Goal</button>
+            <div class="goal-form-actions">
+              <button class="cancel-goal-btn" id="cancelGoal" type="button">Cancel</button>
+              <button type="submit">Save Goal</button>
+            </div>
           </form>
-        </section>
+          </section>
 
-        <section class="subjects-section">
+        <section class="subjects-section" aria-labelledby="goals-title">
           <div class="section-head">
-            <h2>Objectives & topics</h2>
+              <h2 id="goals-title">Objectives & Topics</h2>
           </div>
           <div id="objectivesContainer" class="subjects-container"></div>
+        </section>
+      </main>
+
+      <main class="main-panel view-panel profile-view" id="profileView">
+        <header class="profile-view-header">
+          <div>
+            <p class="eyebrow">Personal space</p>
+            <h1>Your profile</h1>
+            <p class="view-intro">Shape the details that keep your goals meaningful.</p>
+          </div>
+          <a class="back-link" href="#dashboard">Back to dashboard</a>
+        </header>
+        <section class="profile-settings-grid">
+          <div class="profile-identity">
+            <div class="profile-avatar-large" id="profileAvatar">--</div>
+            <div>
+              <p class="eyebrow">Currently tracking</p>
+              <h2 id="profileNameDisplay">Study Profile</h2>
+              <p>Update your details anytime. They stay saved on this device.</p>
+            </div>
+          </div>
+          <form class="profile-form" aria-label="Profile settings">
+            <label>
+              <span>Your name</span>
+              <input id="profileName" type="text" placeholder="e.g. Alex Morgan" />
+            </label>
+            <label>
+              <span>Current focus</span>
+              <input id="profileFocus" type="text" placeholder="e.g. Building better habits" />
+            </label>
+          </form>
+        </section>
+        <section class="profile-summary panel">
+          <div class="section-head"><div><p class="eyebrow">At a glance</p><h2>Your progress snapshot</h2></div></div>
+          <div class="profile-stat-row">
+            <div><strong id="profileObjectiveTotal">0</strong><span>Goals</span></div>
+            <div><strong id="profileTopicTotal">0</strong><span>Steps</span></div>
+            <div><strong id="profileCompletionTotal">0%</strong><span>Completed</span></div>
+          </div>
         </section>
       </main>
     </div>

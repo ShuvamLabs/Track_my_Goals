@@ -13,18 +13,26 @@ const els = {
   profileNameDisplay: document.getElementById('profileNameDisplay'),
   profileFocus: document.getElementById('profileFocus'),
   profileAvatar: document.getElementById('profileAvatar'),
+  profileTabAvatar: document.getElementById('profileTabAvatar'),
+  profileTabName: document.getElementById('profileTabName'),
   objectivesContainer: document.getElementById('objectivesContainer'),
   objectiveForm: document.getElementById('objectiveForm'),
+  cancelGoal: document.getElementById('cancelGoal'),
   totalObjectives: document.getElementById('totalObjectives'),
   completedObjectives: document.getElementById('completedObjectives'),
   totalTopics: document.getElementById('totalTopics'),
   doneTopics: document.getElementById('doneTopics'),
+  dashboardCompletion: document.getElementById('dashboardCompletion'),
+  dashboardBars: document.getElementById('dashboardBars'),
+  dashboardStatus: document.getElementById('dashboardStatus'),
   profileObjectiveTotal: document.getElementById('profileObjectiveTotal'),
   profileTopicTotal: document.getElementById('profileTopicTotal'),
   profileCompletionTotal: document.getElementById('profileCompletionTotal'),
-  upcomingGoals: document.getElementById('upcomingGoals'),
   resetData: document.getElementById('resetData')
 };
+
+const dashboardView = document.getElementById('dashboard');
+const profileView = document.getElementById('profileView');
 
 function loadState() {
   const saved = localStorage.getItem(STORAGE_KEY);
@@ -68,6 +76,53 @@ function formatDateTime(value) {
   }).format(date);
 }
 
+function parseManualDateTime(dateValue, timeValue) {
+  if (!dateValue && !timeValue) return '';
+  if (!dateValue || !timeValue || !/^\d{4}-\d{2}-\d{2}$/.test(dateValue) || !/^\d{2}:\d{2}$/.test(timeValue)) return '';
+
+  const [year, month, day] = dateValue.split('-').map(Number);
+  const [hour, minute] = timeValue.split(':').map(Number);
+  const date = new Date(year, month - 1, day, hour, minute);
+
+  if (
+    date.getFullYear() !== year ||
+    date.getMonth() !== month - 1 ||
+    date.getDate() !== day ||
+    date.getHours() !== hour ||
+    date.getMinutes() !== minute
+  ) return '';
+
+  return `${dateValue}T${timeValue}`;
+}
+
+function clearDateTimeError(event) {
+  if (!event.target.matches('.date-time-fields input')) return;
+
+  const form = event.target.form;
+  form.querySelectorAll('.date-time-fields input').forEach((field) => field.setCustomValidity(''));
+  const error = form.querySelector('.date-time-error');
+  if (error) {
+    error.textContent = '';
+    error.classList.remove('visible');
+  }
+}
+
+function readManualDateTime(form, fieldNames) {
+  const fields = fieldNames.map((name) => form.elements[name]);
+  const values = fields.map((field) => field.value.trim());
+  const dateTime = parseManualDateTime(...values);
+  const hasInput = values.some(Boolean);
+  const message = 'Enter a valid date and time.';
+  const error = form.querySelector('.date-time-error');
+
+  fields.forEach((field) => field.setCustomValidity(hasInput && !dateTime ? message : ''));
+  if (error) {
+    error.textContent = hasInput && !dateTime ? message : '';
+    error.classList.toggle('visible', hasInput && !dateTime);
+  }
+  return dateTime;
+}
+
 function getObjectiveProgress(objective) {
   if (!objective.topics || objective.topics.length === 0) {
     return { percent: 0, done: 0, total: 0 };
@@ -91,16 +146,21 @@ function updateProfile() {
     els.profileNameDisplay.textContent = nameValue || 'Study Profile';
   }
 
-  if (els.profileAvatar) {
-    els.profileAvatar.textContent = nameValue
-      ? nameValue
-          .split(' ')
-          .filter(Boolean)
-          .slice(0, 2)
-          .map((part) => part.charAt(0).toUpperCase())
-          .join('')
-      : '--';
+  if (els.profileTabName) {
+    els.profileTabName.textContent = nameValue || 'Profile';
   }
+
+  const initials = nameValue
+    ? nameValue
+        .split(' ')
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((part) => part.charAt(0).toUpperCase())
+        .join('')
+    : '--';
+
+  if (els.profileAvatar) els.profileAvatar.textContent = initials;
+  if (els.profileTabAvatar) els.profileTabAvatar.textContent = nameValue ? initials : 'P';
 
   const totalTopics = state.objectives.reduce((sum, obj) => sum + (obj.topics?.length || 0), 0);
   const doneTopics = state.objectives.reduce((sum, obj) => {
@@ -123,51 +183,36 @@ function updateProfile() {
   if (els.profileCompletionTotal) els.profileCompletionTotal.textContent = `${overallPercentage}%`;
 }
 
-function renderUpcomingGoals() {
-  if (!els.upcomingGoals) return;
+function renderDashboardOverview() {
+  const allTopics = state.objectives.flatMap((objective) => objective.topics || []);
+  const completedTopics = allTopics.filter((topic) => topic.done).length;
+  const completion = allTopics.length ? Math.round((completedTopics / allTopics.length) * 100) : 0;
 
-  const upcomingItems = [];
-
-  state.objectives.forEach((obj) => {
-    if (obj.goalDateTime) {
-      upcomingItems.push({
-        type: 'Objective',
-        name: obj.name,
-        date: obj.goalDateTime
-      });
-    }
-
-    if (obj.topics && Array.isArray(obj.topics)) {
-      obj.topics.forEach((topic) => {
-        if (topic.goalDateTime) {
-          upcomingItems.push({
-            type: 'Topic',
-            name: topic.name,
-            date: topic.goalDateTime
-          });
-        }
-      });
-    }
-  });
-
-  upcomingItems.sort((a, b) => new Date(a.date) - new Date(b.date));
-
-  if (upcomingItems.length === 0) {
-    els.upcomingGoals.innerHTML = '<div class="goal-item"><strong>No goals set</strong><span>Add target completion dates to your objectives or topics to track them here.</span></div>';
-    return;
+  if (els.dashboardCompletion) els.dashboardCompletion.textContent = `${completion}%`;
+  if (els.dashboardStatus) {
+    els.dashboardStatus.textContent = allTopics.length
+      ? `${completedTopics} of ${allTopics.length} topics completed across ${state.objectives.length} goals.`
+      : 'Add your first topic to start tracking progress.';
   }
 
-  const topItems = upcomingItems.slice(0, 4);
-  els.upcomingGoals.innerHTML = topItems
-    .map(
-      (item) => `
-        <div class="goal-item">
-          <strong>${escapeHtml(item.type)}: ${escapeHtml(item.name)}</strong>
-          <span>${escapeHtml(formatDateTime(item.date))}</span>
-        </div>
-      `
-    )
-    .join('');
+  if (els.dashboardBars) {
+    els.dashboardBars.innerHTML = state.objectives.length
+      ? state.objectives.map((objective) => {
+          const progress = getObjectiveProgress(objective);
+          return `
+            <div class="dashboard-bar-row">
+              <div class="dashboard-bar-label">
+                <strong>${escapeHtml(objective.name)}</strong>
+                <span>${progress.done}/${progress.total} topics</span>
+              </div>
+              <div class="dashboard-progress-bar">
+                <div style="width: ${progress.percent}%"></div>
+              </div>
+            </div>
+          `;
+        }).join('')
+      : '<p class="muted-copy">Your goal progress will appear here.</p>';
+  }
 }
 
 function renderObjectives() {
@@ -198,42 +243,55 @@ function renderObjectives() {
 
       return `
         <article class="objective-card">
-          <div class="objective-header">
-            <div>
-              <h3>${escapeHtml(objective.name)}</h3>
-              <p>${escapeHtml(objective.notes || 'No notes added')}</p>
+          <details class="objective-dropdown">
+            <summary>${escapeHtml(objective.name)}</summary>
+            <div class="objective-details">
+              <div class="objective-header">
+                <p>${escapeHtml(objective.notes || 'No notes added')}</p>
+                <button class="delete-btn" type="button" data-objective-id="${objective.id}">Delete</button>
+              </div>
+
+              <div class="objective-goal">
+                <span>🎯 Goal:</span>
+                <strong>${escapeHtml(formatDateTime(objective.goalDateTime))}</strong>
+              </div>
+
+              <div class="progress-block">
+                <div class="progress-meta">
+                  <span>${progress.percent}% complete</span>
+                  <span>${progress.done}/${progress.total} topics</span>
+                </div>
+                <div class="progress-bar">
+                  <div style="width: ${progress.percent}%"></div>
+                </div>
+              </div>
+
+              <details class="topics-dropdown">
+                <summary>Topics (${topics.length})</summary>
+                <div class="topics-list">${topicMarkup}</div>
+              </details>
+
+              <form class="topic-form" data-objective-id="${objective.id}">
+                <label>
+                  <span>Topic name</span>
+                  <input name="topicName" type="text" placeholder="Enter topic name" required />
+                </label>
+                <label>
+                  <span>Goal date & time</span>
+                  <div class="date-time-fields">
+                    <label>
+                      <input name="topicDate" type="date" aria-label="Topic goal date" />
+                    </label>
+                    <label>
+                      <input name="topicTime" type="time" aria-label="Topic goal time" />
+                    </label>
+                  </div>
+                  <small class="date-time-error" role="alert"></small>
+                </label>
+                <button type="submit">Add topic</button>
+              </form>
             </div>
-            <button class="delete-btn" type="button" data-objective-id="${objective.id}">Delete</button>
-          </div>
-
-          <div class="objective-goal">
-            <span>🎯 Goal:</span>
-            <strong>${escapeHtml(formatDateTime(objective.goalDateTime))}</strong>
-          </div>
-
-          <div class="progress-block">
-            <div class="progress-meta">
-              <span>${progress.percent}% complete</span>
-              <span>${progress.done}/${progress.total} topics</span>
-            </div>
-            <div class="progress-bar">
-              <div style="width: ${progress.percent}%"></div>
-            </div>
-          </div>
-
-          <div class="topics-list">${topicMarkup}</div>
-
-          <form class="topic-form" data-objective-id="${objective.id}">
-            <label>
-              <span>Topic name</span>
-              <input name="topicName" type="text" placeholder="Enter topic name" required />
-            </label>
-            <label>
-              <span>Goal date & time</span>
-              <input name="topicGoal" type="datetime-local" />
-            </label>
-            <button type="submit">Add topic</button>
-          </form>
+          </details>
         </article>
       `;
     })
@@ -246,7 +304,8 @@ function handleObjectiveSubmit(event) {
   const formData = new FormData(event.currentTarget);
   const objectiveName = (formData.get('objectiveName') || '').toString().trim();
   const notes = (formData.get('objectiveNotes') || '').toString().trim();
-  const goalDateTime = (formData.get('objectiveGoal') || '').toString().trim();
+  const goalDateTime = readManualDateTime(event.currentTarget, ['objectiveDate', 'objectiveTime']);
+  if (!event.currentTarget.checkValidity()) return;
 
   if (!objectiveName) return;
 
@@ -262,13 +321,14 @@ function handleObjectiveSubmit(event) {
   render();
 }
 
-function handleTopicSubmit(event) {
+function handleTopicSubmit(event, form) {
   event.preventDefault();
 
-  const objectiveId = event.currentTarget.dataset.objectiveId;
-  const formData = new FormData(event.currentTarget);
+  const objectiveId = form.dataset.objectiveId;
+  const formData = new FormData(form);
   const topicName = (formData.get('topicName') || '').toString().trim();
-  const goalDateTime = (formData.get('topicGoal') || '').toString().trim();
+  const goalDateTime = readManualDateTime(form, ['topicDate', 'topicTime']);
+  if (!form.checkValidity()) return;
 
   if (!topicName) return;
 
@@ -286,7 +346,7 @@ function handleTopicSubmit(event) {
     goalDateTime: goalDateTime || ''
   });
 
-  event.currentTarget.reset();
+  form.reset();
   render();
 }
 
@@ -324,19 +384,36 @@ function handleProfileChange() {
 function render() {
   saveState();
   updateProfile();
-  renderUpcomingGoals();
+  renderDashboardOverview();
   renderObjectives();
+}
+
+function updateView() {
+  const isProfile = window.location.hash === '#profile';
+  dashboardView?.classList.toggle('active', !isProfile);
+  profileView?.classList.toggle('active', isProfile);
 }
 
 // Event Listeners
 if (els.profileName) els.profileName.addEventListener('input', handleProfileChange);
 if (els.profileFocus) els.profileFocus.addEventListener('input', handleProfileChange);
 if (els.objectiveForm) els.objectiveForm.addEventListener('submit', handleObjectiveSubmit);
+if (els.cancelGoal) {
+  els.cancelGoal.addEventListener('click', () => {
+    els.objectiveForm?.reset();
+    els.objectiveForm?.querySelectorAll('input, textarea').forEach((field) => field.setCustomValidity(''));
+    const error = els.objectiveForm?.querySelector('.date-time-error');
+    if (error) {
+      error.textContent = '';
+      error.classList.remove('visible');
+    }
+  });
+}
 
 if (els.objectivesContainer) {
   els.objectivesContainer.addEventListener('submit', (event) => {
     if (event.target.matches('.topic-form')) {
-      handleTopicSubmit(event);
+      handleTopicSubmit(event, event.target);
     }
   });
 
@@ -367,4 +444,7 @@ if (els.resetData) {
   });
 }
 
+window.addEventListener('hashchange', updateView);
+document.addEventListener('input', clearDateTimeError);
 render();
+updateView();
