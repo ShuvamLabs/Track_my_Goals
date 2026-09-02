@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Study Profile Tracker</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="profile-panel">
+        <div class="profile-header">
+          <div class="avatar" id="profileAvatar">--</div>
+          <div>
+            <p class="eyebrow">Profile</p>
+            <h1 id="profileNameDisplay">Study Profile</h1>
+          </div>
+        </div>
+
+        <div class="profile-form">
+          <label>
+            <span>Name</span>
+            <input id="profileName" type="text" placeholder="Your name" />
+          </label>
+          <label>
+            <span>Focus</span>
+            <input id="profileFocus" type="text" placeholder="Current focus" />
+          </label>
+        </div>
+
+        <div class="mini-stats">
+          <div>
+            <strong id="profileObjectiveTotal">0</strong>
+            <span>Objectives</span>
+          </div>
+          <div>
+            <strong id="profileTopicTotal">0</strong>
+            <span>Topics</span>
+          </div>
+          <div>
+            <strong id="profileCompletionTotal">0%</strong>
+            <span>Done</span>
+          </div>
+        </div>
+
+        <div class="upcoming-goals">
+          <div class="section-head compact">
+            <h2>Goals</h2>
+          </div>
+          <div id="upcomingGoals" class="goal-list"></div>
+        </div>
+      </aside>
+
+      <main class="main-panel">
+        <header class="topbar">
+          <div>
+            <p class="eyebrow">Dashboard</p>
+            <h2>Progress</h2>
+          </div>
+          <button id="resetData" class="secondary-btn" type="button">Reset data</button>
+        </header>
+
+        <section class="summary-grid">
+          <article class="stat-card accent">
+            <span>Total Objectives</span>
+            <strong id="totalObjectives">0</strong>
+          </article>
+          <article class="stat-card">
+            <span>Completed</span>
+            <strong id="completedObjectives">0</strong>
+          </article>
+          <article class="stat-card">
+            <span>Topics tracked</span>
+            <strong id="totalTopics">0</strong>
+          </article>
+          <article class="stat-card">
+            <span>Topics done</span>
+            <strong id="doneTopics">0</strong>
+          </article>
+        </section>
+
+        <section class="panel add-subject-panel">
+          <div class="section-head">
+            <h2>Add Goal</h2>
+          </div>
+          <form id="objectiveForm" class="subject-form">
+            <label>
+              <span>Objective</span>
+              <input id="objectiveName" name="objectiveName" type="text" placeholder="e.g. Mathematics" required />
+            </label>
+            <label>
+              <span>Notes</span>
+              <textarea id="objectiveNotes" name="objectiveNotes" rows="2" placeholder="What are you focusing on?"></textarea>
+            </label>
+            <label>
+              <span>Completion date & time</span>
+              <input 
+                id="objectiveGoal" 
+                name="objectiveGoal" 
+                type="text" 
+                placeholder="Select date & time"
+                onfocus="this.type='datetime-local'"
+                onblur="if(!this.value) this.type='text'" />
+            </label>
+            <button type="submit">Save Goal</button>
+          </form>
+        </section>
+
+        <section class="subjects-section">
+          <div class="section-head">
+            <h2>Objectives & topics</h2>
+          </div>
+          <div id="objectivesContainer" class="subjects-container"></div>
+        </section>
+      </main>
+    </div>
+
+    <script src="script.js"></script>
+  </body>
+</html>
