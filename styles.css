@@ -403,6 +403,70 @@ button, input, textarea {
   color: var(--muted);
 }
 
+.topic-group {
+  display: grid;
+  gap: 8px;
+}
+
+.subtopics-dropdown {
+  margin-left: 48px;
+}
+
+.subtopics-dropdown summary {
+  width: fit-content;
+  cursor: pointer;
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+  list-style-position: inside;
+}
+
+.subtopics-dropdown summary::marker {
+  color: var(--primary);
+}
+
+.subtopics-list {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0;
+}
+
+.subtopic-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 0.82rem;
+}
+
+.subtopic-item input[type="checkbox"] {
+  accent-color: var(--accent);
+}
+
+.subtopic-item.checked span {
+  text-decoration: line-through;
+}
+
+.subtopic-form {
+  display: flex;
+  gap: 8px;
+  max-width: 420px;
+}
+
+.subtopic-form input {
+  min-width: 0;
+  flex: 1;
+  border: 1px solid var(--border);
+  background: #f8f9ff;
+  border-radius: 8px;
+  padding: 8px 10px;
+}
+
+.subtopic-form button {
+  min-height: auto;
+  padding: 8px 12px;
+}
+
 .topic-title {
   font-weight: 600;
 }

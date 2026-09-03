@@ -41,7 +41,15 @@ function loadState() {
   }
 
   try {
-    return JSON.parse(saved);
+    const loadedState = JSON.parse(saved);
+    loadedState.objectives = (loadedState.objectives || []).map((objective) => ({
+      ...objective,
+      topics: (objective.topics || []).map((topic) => ({
+        ...topic,
+        subtopics: topic.subtopics || []
+      }))
+    }));
+    return loadedState;
   } catch (error) {
     return structuredClone(emptyState);
   }
@@ -128,8 +136,9 @@ function getObjectiveProgress(objective) {
     return { percent: 0, done: 0, total: 0 };
   }
 
-  const total = objective.topics.length;
-  const done = objective.topics.filter((topic) => topic.done).length;
+  const items = objective.topics.flatMap((topic) => [topic, ...(topic.subtopics || [])]);
+  const total = items.length;
+  const done = items.filter((item) => item.done).length;
   const percent = Math.round((done / total) * 100);
 
   return { percent, done, total };
@@ -162,9 +171,13 @@ function updateProfile() {
   if (els.profileAvatar) els.profileAvatar.textContent = initials;
   if (els.profileTabAvatar) els.profileTabAvatar.textContent = nameValue ? initials : 'P';
 
-  const totalTopics = state.objectives.reduce((sum, obj) => sum + (obj.topics?.length || 0), 0);
+  const totalTopics = state.objectives.reduce((sum, obj) => {
+    return sum + (obj.topics || []).reduce((topicSum, topic) => topicSum + 1 + (topic.subtopics?.length || 0), 0);
+  }, 0);
   const doneTopics = state.objectives.reduce((sum, obj) => {
-    return sum + (obj.topics?.filter((topic) => topic.done).length || 0);
+    return sum + (obj.topics || []).reduce((topicSum, topic) => {
+      return topicSum + (topic.done ? 1 : 0) + (topic.subtopics || []).filter((subtopic) => subtopic.done).length;
+    }, 0);
   }, 0);
   const totalObjectives = state.objectives.length;
   const completedObjectives = state.objectives.filter((obj) => {
@@ -184,14 +197,14 @@ function updateProfile() {
 }
 
 function renderDashboardOverview() {
-  const allTopics = state.objectives.flatMap((objective) => objective.topics || []);
-  const completedTopics = allTopics.filter((topic) => topic.done).length;
-  const completion = allTopics.length ? Math.round((completedTopics / allTopics.length) * 100) : 0;
+  const allItems = state.objectives.flatMap((objective) => (objective.topics || []).flatMap((topic) => [topic, ...(topic.subtopics || [])]));
+  const completedItems = allItems.filter((item) => item.done).length;
+  const completion = allItems.length ? Math.round((completedItems / allItems.length) * 100) : 0;
 
   if (els.dashboardCompletion) els.dashboardCompletion.textContent = `${completion}%`;
   if (els.dashboardStatus) {
-    els.dashboardStatus.textContent = allTopics.length
-      ? `${completedTopics} of ${allTopics.length} topics completed across ${state.objectives.length} goals.`
+    els.dashboardStatus.textContent = allItems.length
+      ? `${completedItems} of ${allItems.length} items completed across ${state.objectives.length} goals.`
       : 'Add your first topic to start tracking progress.';
   }
 
@@ -203,7 +216,7 @@ function renderDashboardOverview() {
             <div class="dashboard-bar-row">
               <div class="dashboard-bar-label">
                 <strong>${escapeHtml(objective.name)}</strong>
-                <span>${progress.done}/${progress.total} topics</span>
+                <span>${progress.done}/${progress.total} items</span>
               </div>
               <div class="dashboard-progress-bar">
                 <div style="width: ${progress.percent}%"></div>
@@ -215,8 +228,26 @@ function renderDashboardOverview() {
   }
 }
 
+function getOpenDropdowns() {
+  return new Set(
+    els.objectivesContainer?.querySelectorAll('details[open][data-dropdown-key]')
+      ? [...els.objectivesContainer.querySelectorAll('details[open][data-dropdown-key]')]
+          .map((dropdown) => dropdown.dataset.dropdownKey)
+      : []
+  );
+}
+
+function restoreOpenDropdowns(openDropdowns) {
+  openDropdowns.forEach((key) => {
+    const dropdown = els.objectivesContainer?.querySelector(`[data-dropdown-key="${key}"]`);
+    if (dropdown) dropdown.open = true;
+  });
+}
+
 function renderObjectives() {
   if (!els.objectivesContainer) return;
+
+  const openDropdowns = getOpenDropdowns();
 
   if (!state.objectives.length) {
     els.objectivesContainer.innerHTML = '<div class="empty-state">No objectives added yet. Use the form above to create one.</div>';
@@ -231,11 +262,30 @@ function renderObjectives() {
         ? topics
             .map(
               (topic) => `
-                <label class="topic-item ${topic.done ? 'checked' : ''}">
-                  <input type="checkbox" data-objective-id="${objective.id}" data-topic-id="${topic.id}" ${topic.done ? 'checked' : ''} />
-                  <span class="topic-title">${escapeHtml(topic.name)}</span>
-                  <span class="topic-date">${escapeHtml(formatDateTime(topic.goalDateTime))}</span>
-                </label>
+                <div class="topic-group">
+                  <label class="topic-item ${topic.done ? 'checked' : ''}">
+                    <input type="checkbox" data-objective-id="${objective.id}" data-topic-id="${topic.id}" ${topic.done ? 'checked' : ''} />
+                    <span class="topic-title">${escapeHtml(topic.name)}</span>
+                    <span class="topic-date">${escapeHtml(formatDateTime(topic.goalDateTime))}</span>
+                  </label>
+                  <details class="subtopics-dropdown" data-dropdown-key="subtopics-${topic.id}">
+                    <summary>Subtopics (${(topic.subtopics || []).length})</summary>
+                    <div class="subtopics-list">
+                      ${(topic.subtopics || []).length
+                        ? (topic.subtopics || []).map((subtopic) => `
+                          <label class="subtopic-item ${subtopic.done ? 'checked' : ''}">
+                            <input type="checkbox" data-objective-id="${objective.id}" data-topic-id="${topic.id}" data-subtopic-id="${subtopic.id}" ${subtopic.done ? 'checked' : ''} />
+                            <span>${escapeHtml(subtopic.name)}</span>
+                          </label>
+                        `).join('')
+                        : '<div class="empty-state">No subtopics added yet.</div>'}
+                    </div>
+                    <form class="subtopic-form" data-objective-id="${objective.id}" data-topic-id="${topic.id}">
+                      <input name="subtopicName" type="text" placeholder="Add a subtopic" aria-label="Subtopic name" required />
+                      <button type="submit">Add</button>
+                    </form>
+                  </details>
+                </div>
               `
             )
             .join('')
@@ -243,7 +293,7 @@ function renderObjectives() {
 
       return `
         <article class="objective-card">
-          <details class="objective-dropdown">
+          <details class="objective-dropdown" data-dropdown-key="objective-${objective.id}">
             <summary>${escapeHtml(objective.name)}</summary>
             <div class="objective-details">
               <div class="objective-header">
@@ -259,14 +309,14 @@ function renderObjectives() {
               <div class="progress-block">
                 <div class="progress-meta">
                   <span>${progress.percent}% complete</span>
-                  <span>${progress.done}/${progress.total} topics</span>
+                  <span>${progress.done}/${progress.total} items</span>
                 </div>
                 <div class="progress-bar">
                   <div style="width: ${progress.percent}%"></div>
                 </div>
               </div>
 
-              <details class="topics-dropdown">
+              <details class="topics-dropdown" data-dropdown-key="topics-${objective.id}">
                 <summary>Topics (${topics.length})</summary>
                 <div class="topics-list">${topicMarkup}</div>
               </details>
@@ -296,6 +346,8 @@ function renderObjectives() {
       `;
     })
     .join('');
+
+  restoreOpenDropdowns(openDropdowns);
 }
 
 function handleObjectiveSubmit(event) {
@@ -343,9 +395,24 @@ function handleTopicSubmit(event, form) {
     id: createId('topic'),
     name: topicName,
     done: false,
-    goalDateTime: goalDateTime || ''
+    goalDateTime: goalDateTime || '',
+    subtopics: []
   });
 
+  form.reset();
+  render();
+}
+
+function handleSubtopicSubmit(event, form) {
+  event.preventDefault();
+
+  const objective = state.objectives.find((item) => item.id === form.dataset.objectiveId);
+  const topic = objective?.topics?.find((item) => item.id === form.dataset.topicId);
+  const subtopicName = new FormData(form).get('subtopicName')?.toString().trim();
+  if (!topic || !subtopicName || !form.checkValidity()) return;
+
+  topic.subtopics = topic.subtopics || [];
+  topic.subtopics.push({ id: createId('subtopic'), name: subtopicName, done: false });
   form.reset();
   render();
 }
@@ -355,6 +422,7 @@ function handleCheckboxToggle(event) {
 
   const objectiveId = event.target.dataset.objectiveId;
   const topicId = event.target.dataset.topicId;
+  const subtopicId = event.target.dataset.subtopicId;
 
   const objective = state.objectives.find((item) => item.id === objectiveId);
   if (!objective || !objective.topics) return;
@@ -362,7 +430,10 @@ function handleCheckboxToggle(event) {
   const topic = objective.topics.find((item) => item.id === topicId);
   if (!topic) return;
 
-  topic.done = event.target.checked;
+  const item = subtopicId ? (topic.subtopics || []).find((subtopic) => subtopic.id === subtopicId) : topic;
+  if (!item) return;
+
+  item.done = event.target.checked;
   render();
 }
 
@@ -414,6 +485,8 @@ if (els.objectivesContainer) {
   els.objectivesContainer.addEventListener('submit', (event) => {
     if (event.target.matches('.topic-form')) {
       handleTopicSubmit(event, event.target);
+    } else if (event.target.matches('.subtopic-form')) {
+      handleSubtopicSubmit(event, event.target);
     }
   });
 
