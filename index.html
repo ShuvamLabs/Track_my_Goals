@@ -17,13 +17,17 @@
             <span class="brand-mark">TG</span>
             <span>Track Goals</span>
           </div>
-          <a class="profile-tab" id="profile" href="#profile">
-            <span class="profile-tab-avatar" id="profileTabAvatar">P</span>
-            <div>
-              <strong id="profileTabName">Profile</strong>
-              <small>Account settings</small>
-            </div>
-          </a>
+          <nav class="main-nav" aria-label="Main navigation">
+            <a class="nav-link active" href="#dashboard">Dashboard</a>
+            <a class="nav-link" href="#goals">Goals</a>
+            <a class="profile-tab" id="profile" href="#profile">
+              <span class="profile-tab-avatar" id="profileTabAvatar">P</span>
+              <div>
+                <strong id="profileTabName">Profile</strong>
+                <small>Account settings</small>
+              </div>
+            </a>
+          </nav>
         </header>
 
         <header class="topbar">
@@ -58,19 +62,57 @@
           </article>
           </section>
 
+          <section class="dashboard-goals-visual" aria-label="Goals summary">
+            <h2>Goals</h2>
+            <div id="dashboardGoalsRing" class="goals-ring" aria-hidden="true"><span id="dashboardRingValue">0%</span></div>
+            <div id="dashboardGoalsLegend" class="goals-legend" aria-label="Saved goals"></div>
+          </section>
+
             <article class="panel progress-overview">
               <div class="section-head">
                 <h2>Progress by goal</h2>
                 <span class="metric-chip" id="dashboardCompletion">0%</span>
               </div>
-              <div id="dashboardBars" class="dashboard-bars"></div>
+              <div id="dashboardGoalCards" class="dashboard-goal-cards"></div>
               <p id="dashboardStatus">Add your first topic to start tracking progress.</p>
             </article>
-          </section>
 
-          <section class="panel add-subject-panel" id="goals">
+          </section>
+      </main>
+
+      <main class="main-panel view-panel goals-view" id="goalsView">
+        <header class="site-header">
+          <div class="brand-lockup">
+            <span class="brand-mark">TG</span>
+            <span>Track Goals</span>
+          </div>
+          <nav class="main-nav" aria-label="Main navigation">
+            <a class="nav-link" href="#dashboard">Dashboard</a>
+            <a class="nav-link active" href="#goals">Goals</a>
+            <a class="profile-tab" href="#profile">
+              <span class="profile-tab-avatar">P</span>
+              <div>
+                <strong>Profile</strong>
+                <small>Account settings</small>
+              </div>
+            </a>
+          </nav>
+        </header>
+        <header class="profile-view-header goals-view-header">
+          <div>
+            <p class="eyebrow">Your roadmap</p>
+            <h1>Goals</h1>
+            <p class="view-intro">Organize goals, topics, and the next small step.</p>
+          </div>
+          <a class="back-link" href="#dashboard">Back to dashboard</a>
+        </header>
+
+          <section class="panel add-subject-panel">
           <div class="section-head">
-              <h2>Add Goal</h2>
+              <div>
+                <p class="eyebrow">Build your roadmap</p>
+                <h2>Add a goal</h2>
+              </div>
           </div>
           <form id="objectiveForm" class="subject-form">
             <label>
@@ -82,16 +124,8 @@
               <textarea id="objectiveNotes" name="objectiveNotes" placeholder="What are you focusing on?"></textarea>
             </label>
             <label>
-              <span>Completion date & time</span>
-              <div class="date-time-fields">
-                <label>
-                  <input id="objectiveDate" name="objectiveDate" type="date" aria-label="Completion date" />
-                </label>
-                <label>
-                  <input id="objectiveTime" name="objectiveTime" type="time" aria-label="Completion time" />
-                </label>
-              </div>
-              <small class="date-time-error" role="alert"></small>
+              <span>Target date</span>
+              <input id="objectiveDate" name="objectiveDate" type="date" aria-label="Goal target date" />
             </label>
             <div class="goal-form-actions">
               <button class="cancel-goal-btn" id="cancelGoal" type="button">Cancel</button>

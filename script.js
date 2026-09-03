@@ -23,7 +23,10 @@ const els = {
   totalTopics: document.getElementById('totalTopics'),
   doneTopics: document.getElementById('doneTopics'),
   dashboardCompletion: document.getElementById('dashboardCompletion'),
-  dashboardBars: document.getElementById('dashboardBars'),
+  dashboardRingValue: document.getElementById('dashboardRingValue'),
+  dashboardGoalsRing: document.getElementById('dashboardGoalsRing'),
+  dashboardGoalsLegend: document.getElementById('dashboardGoalsLegend'),
+  dashboardGoalCards: document.getElementById('dashboardGoalCards'),
   dashboardStatus: document.getElementById('dashboardStatus'),
   profileObjectiveTotal: document.getElementById('profileObjectiveTotal'),
   profileTopicTotal: document.getElementById('profileTopicTotal'),
@@ -32,6 +35,7 @@ const els = {
 };
 
 const dashboardView = document.getElementById('dashboard');
+const goalsView = document.getElementById('goalsView');
 const profileView = document.getElementById('profileView');
 
 function loadState() {
@@ -72,63 +76,11 @@ function escapeHtml(value = '') {
     .replace(/'/g, '&#039;');
 }
 
-function formatDateTime(value) {
-  if (!value) return 'No goal set';
-
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return 'No goal set';
-
-  return new Intl.DateTimeFormat('en', {
-    dateStyle: 'medium',
-    timeStyle: 'short'
-  }).format(date);
-}
-
-function parseManualDateTime(dateValue, timeValue) {
-  if (!dateValue && !timeValue) return '';
-  if (!dateValue || !timeValue || !/^\d{4}-\d{2}-\d{2}$/.test(dateValue) || !/^\d{2}:\d{2}$/.test(timeValue)) return '';
-
-  const [year, month, day] = dateValue.split('-').map(Number);
-  const [hour, minute] = timeValue.split(':').map(Number);
-  const date = new Date(year, month - 1, day, hour, minute);
-
-  if (
-    date.getFullYear() !== year ||
-    date.getMonth() !== month - 1 ||
-    date.getDate() !== day ||
-    date.getHours() !== hour ||
-    date.getMinutes() !== minute
-  ) return '';
-
-  return `${dateValue}T${timeValue}`;
-}
-
-function clearDateTimeError(event) {
-  if (!event.target.matches('.date-time-fields input')) return;
-
-  const form = event.target.form;
-  form.querySelectorAll('.date-time-fields input').forEach((field) => field.setCustomValidity(''));
-  const error = form.querySelector('.date-time-error');
-  if (error) {
-    error.textContent = '';
-    error.classList.remove('visible');
-  }
-}
-
-function readManualDateTime(form, fieldNames) {
-  const fields = fieldNames.map((name) => form.elements[name]);
-  const values = fields.map((field) => field.value.trim());
-  const dateTime = parseManualDateTime(...values);
-  const hasInput = values.some(Boolean);
-  const message = 'Enter a valid date and time.';
-  const error = form.querySelector('.date-time-error');
-
-  fields.forEach((field) => field.setCustomValidity(hasInput && !dateTime ? message : ''));
-  if (error) {
-    error.textContent = hasInput && !dateTime ? message : '';
-    error.classList.toggle('visible', hasInput && !dateTime);
-  }
-  return dateTime;
+function formatDate(value) {
+  if (!value) return '';
+  const dateValue = String(value).split('T')[0];
+  const date = new Date(`${dateValue}T00:00:00`);
+  return Number.isNaN(date.getTime()) ? '' : new Intl.DateTimeFormat('en', { dateStyle: 'medium' }).format(date);
 }
 
 function getObjectiveProgress(objective) {
@@ -142,6 +94,12 @@ function getObjectiveProgress(objective) {
   const percent = Math.round((done / total) * 100);
 
   return { percent, done, total };
+}
+
+function getTopicProgress(topic) {
+  const items = [topic, ...(topic.subtopics || [])];
+  const done = items.filter((item) => item.done).length;
+  return { done, total: items.length };
 }
 
 function updateProfile() {
@@ -202,30 +160,52 @@ function renderDashboardOverview() {
   const completion = allItems.length ? Math.round((completedItems / allItems.length) * 100) : 0;
 
   if (els.dashboardCompletion) els.dashboardCompletion.textContent = `${completion}%`;
+  if (els.dashboardRingValue) els.dashboardRingValue.textContent = `${completion}%`;
+  if (els.dashboardGoalsRing) {
+    const ringColors = ['#d8e7cf', '#9bc87d', '#5d9c48', '#2d5e31'];
+    const segmentSize = state.objectives.length ? 100 / state.objectives.length : 100;
+    const segments = state.objectives.length
+      ? state.objectives.map((_, index) => {
+          const start = index * segmentSize;
+          const end = (index + 1) * segmentSize;
+          return `${ringColors[index % ringColors.length]} ${start}% ${end}%`;
+        }).join(', ')
+      : '#26302e 0 100%';
+    els.dashboardGoalsRing.style.background = `conic-gradient(${segments})`;
+  }
+  if (els.dashboardGoalsLegend) {
+    const goalColors = ['legend-swatch-light', 'legend-swatch-mid', 'legend-swatch-green', 'legend-swatch-dark'];
+    els.dashboardGoalsLegend.innerHTML = state.objectives.length
+      ? state.objectives.map((objective, index) => `
+          <span title="${escapeHtml(objective.name)}">
+            <i class="legend-swatch ${goalColors[index % goalColors.length]}"></i>
+            ${escapeHtml(objective.name)}
+          </span>
+        `).join('')
+      : '<span class="goals-legend-empty">No saved goals</span>';
+  }
   if (els.dashboardStatus) {
     els.dashboardStatus.textContent = allItems.length
       ? `${completedItems} of ${allItems.length} items completed across ${state.objectives.length} goals.`
       : 'Add your first topic to start tracking progress.';
   }
 
-  if (els.dashboardBars) {
-    els.dashboardBars.innerHTML = state.objectives.length
-      ? state.objectives.map((objective) => {
+  if (els.dashboardGoalCards) {
+    const visibleGoals = state.objectives;
+    els.dashboardGoalCards.innerHTML = visibleGoals.length
+      ? visibleGoals.map((objective) => {
           const progress = getObjectiveProgress(objective);
           return `
-            <div class="dashboard-bar-row">
-              <div class="dashboard-bar-label">
-                <strong>${escapeHtml(objective.name)}</strong>
-                <span>${progress.done}/${progress.total} items</span>
-              </div>
-              <div class="dashboard-progress-bar">
-                <div style="width: ${progress.percent}%"></div>
-              </div>
-            </div>
+            <article class="dashboard-goal-card">
+              <div class="goal-card-topline"><span>Goal completion</span><strong>${progress.percent}%</strong></div>
+              <h3>${escapeHtml(objective.name)}</h3>
+              <div class="goal-card-progress"><span style="width: ${progress.percent}%"></span></div>
+            </article>
           `;
         }).join('')
-      : '<p class="muted-copy">Your goal progress will appear here.</p>';
+      : '<div class="empty-state">No goals yet. Open Goals to add your first one.</div>';
   }
+
 }
 
 function getOpenDropdowns() {
@@ -263,20 +243,38 @@ function renderObjectives() {
             .map(
               (topic) => `
                 <div class="topic-group">
-                  <label class="topic-item ${topic.done ? 'checked' : ''}">
+                  <div class="topic-item ${topic.done ? 'checked' : ''}">
                     <input type="checkbox" data-objective-id="${objective.id}" data-topic-id="${topic.id}" ${topic.done ? 'checked' : ''} />
-                    <span class="topic-title">${escapeHtml(topic.name)}</span>
-                    <span class="topic-date">${escapeHtml(formatDateTime(topic.goalDateTime))}</span>
-                  </label>
+                    <span class="topic-title">${escapeHtml(topic.name)}${topic.goalDate ? `<small class="item-date">${escapeHtml(formatDate(topic.goalDate))}</small>` : ''}</span>
+                    <form class="inline-edit-form edit-topic-form" data-objective-id="${objective.id}" data-topic-id="${topic.id}" hidden>
+                      <input name="editTopicName" type="text" value="${escapeHtml(topic.name)}" aria-label="Topic name" required />
+                      <input name="editTopicDate" type="date" value="${escapeHtml(topic.goalDate || '')}" aria-label="Topic target date" />
+                      <button type="submit">Save</button>
+                      <button type="button" class="cancel-inline-edit">Cancel</button>
+                    </form>
+                    <span class="item-actions">
+                      <button class="edit-btn" type="button" data-edit-topic-id="${topic.id}" data-objective-id="${objective.id}">Edit</button>
+                      <button class="delete-btn compact-delete-btn" type="button" data-delete-topic-id="${topic.id}" data-objective-id="${objective.id}">Delete</button>
+                    </span>
+                  </div>
                   <details class="subtopics-dropdown" data-dropdown-key="subtopics-${topic.id}">
                     <summary>Subtopics (${(topic.subtopics || []).length})</summary>
                     <div class="subtopics-list">
                       ${(topic.subtopics || []).length
                         ? (topic.subtopics || []).map((subtopic) => `
-                          <label class="subtopic-item ${subtopic.done ? 'checked' : ''}">
+                          <div class="subtopic-item ${subtopic.done ? 'checked' : ''}">
                             <input type="checkbox" data-objective-id="${objective.id}" data-topic-id="${topic.id}" data-subtopic-id="${subtopic.id}" ${subtopic.done ? 'checked' : ''} />
                             <span>${escapeHtml(subtopic.name)}</span>
-                          </label>
+                            <form class="inline-edit-form edit-subtopic-form" data-objective-id="${objective.id}" data-topic-id="${topic.id}" data-subtopic-id="${subtopic.id}" hidden>
+                              <input name="editSubtopicName" type="text" value="${escapeHtml(subtopic.name)}" aria-label="Subtopic name" required />
+                              <button type="submit">Save</button>
+                              <button type="button" class="cancel-inline-edit">Cancel</button>
+                            </form>
+                            <span class="item-actions">
+                              <button class="edit-btn" type="button" data-edit-subtopic-id="${subtopic.id}" data-objective-id="${objective.id}" data-topic-id="${topic.id}">Edit</button>
+                              <button class="delete-btn compact-delete-btn" type="button" data-delete-subtopic-id="${subtopic.id}" data-objective-id="${objective.id}" data-topic-id="${topic.id}">Delete</button>
+                            </span>
+                          </div>
                         `).join('')
                         : '<div class="empty-state">No subtopics added yet.</div>'}
                     </div>
@@ -298,13 +296,18 @@ function renderObjectives() {
             <div class="objective-details">
               <div class="objective-header">
                 <p>${escapeHtml(objective.notes || 'No notes added')}</p>
-                <button class="delete-btn" type="button" data-objective-id="${objective.id}">Delete</button>
+                <form class="inline-edit-form edit-objective-form" data-objective-id="${objective.id}" hidden>
+                  <input name="editObjectiveName" type="text" value="${escapeHtml(objective.name)}" aria-label="Goal name" required />
+                  <input name="editObjectiveDate" type="date" value="${escapeHtml(objective.goalDate || objective.goalDateTime?.split('T')[0] || '')}" aria-label="Goal target date" />
+                  <button type="submit">Save</button>
+                  <button type="button" class="cancel-inline-edit">Cancel</button>
+                </form>
+                <span class="item-actions">
+                  <button class="edit-btn" type="button" data-edit-objective-id="${objective.id}">Edit goal</button>
+                  <button class="delete-btn" type="button" data-delete-objective-id="${objective.id}">Delete</button>
+                </span>
               </div>
-
-              <div class="objective-goal">
-                <span>🎯 Goal:</span>
-                <strong>${escapeHtml(formatDateTime(objective.goalDateTime))}</strong>
-              </div>
+              ${objective.goalDate || objective.goalDateTime ? `<div class="objective-date">Target date: ${escapeHtml(formatDate(objective.goalDate || objective.goalDateTime))}</div>` : ''}
 
               <div class="progress-block">
                 <div class="progress-meta">
@@ -327,16 +330,8 @@ function renderObjectives() {
                   <input name="topicName" type="text" placeholder="Enter topic name" required />
                 </label>
                 <label>
-                  <span>Goal date & time</span>
-                  <div class="date-time-fields">
-                    <label>
-                      <input name="topicDate" type="date" aria-label="Topic goal date" />
-                    </label>
-                    <label>
-                      <input name="topicTime" type="time" aria-label="Topic goal time" />
-                    </label>
-                  </div>
-                  <small class="date-time-error" role="alert"></small>
+                  <span>Target date</span>
+                  <input name="topicDate" type="date" aria-label="Topic target date" />
                 </label>
                 <button type="submit">Add topic</button>
               </form>
@@ -356,16 +351,14 @@ function handleObjectiveSubmit(event) {
   const formData = new FormData(event.currentTarget);
   const objectiveName = (formData.get('objectiveName') || '').toString().trim();
   const notes = (formData.get('objectiveNotes') || '').toString().trim();
-  const goalDateTime = readManualDateTime(event.currentTarget, ['objectiveDate', 'objectiveTime']);
-  if (!event.currentTarget.checkValidity()) return;
-
+  const goalDate = (formData.get('objectiveDate') || '').toString();
   if (!objectiveName) return;
 
   state.objectives.push({
     id: createId('objective'),
     name: objectiveName,
     notes: notes || '',
-    goalDateTime: goalDateTime || '',
+    goalDate,
     topics: []
   });
 
@@ -379,9 +372,7 @@ function handleTopicSubmit(event, form) {
   const objectiveId = form.dataset.objectiveId;
   const formData = new FormData(form);
   const topicName = (formData.get('topicName') || '').toString().trim();
-  const goalDateTime = readManualDateTime(form, ['topicDate', 'topicTime']);
-  if (!form.checkValidity()) return;
-
+  const goalDate = (formData.get('topicDate') || '').toString();
   if (!topicName) return;
 
   const objective = state.objectives.find((item) => item.id === objectiveId);
@@ -395,7 +386,7 @@ function handleTopicSubmit(event, form) {
     id: createId('topic'),
     name: topicName,
     done: false,
-    goalDateTime: goalDateTime || '',
+    goalDate,
     subtopics: []
   });
 
@@ -438,11 +429,89 @@ function handleCheckboxToggle(event) {
 }
 
 function handleDeleteObjective(event) {
-  const button = event.target.closest('[data-objective-id]');
-  if (!button || !button.dataset.objectiveId) return;
-
-  const objectiveId = button.dataset.objectiveId;
+  const objectiveId = event.target.closest('[data-delete-objective-id]')?.dataset.deleteObjectiveId;
+  if (!objectiveId || !window.confirm('Delete this goal and all of its topics?')) return;
   state.objectives = state.objectives.filter((obj) => obj.id !== objectiveId);
+  render();
+}
+
+function findTopic(objectiveId, topicId) {
+  const objective = state.objectives.find((item) => item.id === objectiveId);
+  return { objective, topic: objective?.topics?.find((item) => item.id === topicId) };
+}
+
+function handleItemAction(event) {
+  const button = event.target.closest('button');
+  if (!button) return;
+  const objectiveId = button.dataset.objectiveId;
+
+  if (button.dataset.editObjectiveId) {
+    const objective = state.objectives.find((item) => item.id === button.dataset.editObjectiveId);
+    if (!objective) return;
+    const form = button.closest('.objective-header')?.querySelector('.edit-objective-form');
+    if (form) form.hidden = false;
+    button.closest('.objective-header')?.querySelector('.edit-objective-form input')?.focus();
+    return;
+  }
+
+  if (button.dataset.deleteTopicId || button.dataset.editTopicId) {
+    const topicId = button.dataset.deleteTopicId || button.dataset.editTopicId;
+    const { objective, topic } = findTopic(objectiveId, topicId);
+    if (!objective || !topic) return;
+    if (button.dataset.deleteTopicId) {
+      if (!window.confirm('Delete this topic and its subtopics?')) return;
+      objective.topics = objective.topics.filter((item) => item.id !== topicId);
+      render();
+    } else {
+      const form = button.closest('.topic-item')?.querySelector('.edit-topic-form');
+      if (form) form.hidden = false;
+      button.closest('.topic-item')?.querySelector('.edit-topic-form input')?.focus();
+    }
+    return;
+  }
+
+  if (button.dataset.deleteSubtopicId || button.dataset.editSubtopicId) {
+    const subtopicId = button.dataset.deleteSubtopicId || button.dataset.editSubtopicId;
+    const { topic } = findTopic(objectiveId, button.dataset.topicId);
+    const subtopic = topic?.subtopics?.find((item) => item.id === subtopicId);
+    if (!subtopic) return;
+    if (button.dataset.deleteSubtopicId) {
+      if (!window.confirm('Delete this subtopic?')) return;
+      topic.subtopics = topic.subtopics.filter((item) => item.id !== subtopic.id);
+      render();
+    } else {
+      const form = button.closest('.subtopic-item')?.querySelector('.edit-subtopic-form');
+      if (form) form.hidden = false;
+      button.closest('.subtopic-item')?.querySelector('.edit-subtopic-form input')?.focus();
+    }
+    return;
+  }
+}
+
+function handleInlineEditSubmit(event, form) {
+  event.preventDefault();
+  const formData = new FormData(form);
+
+  if (form.matches('.edit-objective-form')) {
+    const objective = state.objectives.find((item) => item.id === form.dataset.objectiveId);
+    const name = formData.get('editObjectiveName')?.toString().trim();
+    if (!objective || !name) return;
+    objective.name = name;
+    objective.goalDate = formData.get('editObjectiveDate')?.toString() || '';
+  } else if (form.matches('.edit-topic-form')) {
+    const { topic } = findTopic(form.dataset.objectiveId, form.dataset.topicId);
+    const name = formData.get('editTopicName')?.toString().trim();
+    if (!topic || !name) return;
+    topic.name = name;
+    topic.goalDate = formData.get('editTopicDate')?.toString() || '';
+  } else {
+    const { topic } = findTopic(form.dataset.objectiveId, form.dataset.topicId);
+    const subtopic = topic?.subtopics?.find((item) => item.id === form.dataset.subtopicId);
+    const name = formData.get('editSubtopicName')?.toString().trim();
+    if (!subtopic || !name) return;
+    subtopic.name = name;
+  }
+
   render();
 }
 
@@ -460,9 +529,11 @@ function render() {
 }
 
 function updateView() {
-  const isProfile = window.location.hash === '#profile';
-  dashboardView?.classList.toggle('active', !isProfile);
-  profileView?.classList.toggle('active', isProfile);
+  const view = window.location.hash.replace('#', '') || 'dashboard';
+  dashboardView?.classList.toggle('active', view === 'dashboard');
+  goalsView?.classList.toggle('active', view === 'goals');
+  profileView?.classList.toggle('active', view === 'profile');
+  document.querySelectorAll('.nav-link').forEach((link) => link.classList.toggle('active', link.getAttribute('href') === `#${view}`));
 }
 
 // Event Listeners
@@ -472,18 +543,14 @@ if (els.objectiveForm) els.objectiveForm.addEventListener('submit', handleObject
 if (els.cancelGoal) {
   els.cancelGoal.addEventListener('click', () => {
     els.objectiveForm?.reset();
-    els.objectiveForm?.querySelectorAll('input, textarea').forEach((field) => field.setCustomValidity(''));
-    const error = els.objectiveForm?.querySelector('.date-time-error');
-    if (error) {
-      error.textContent = '';
-      error.classList.remove('visible');
-    }
   });
 }
 
 if (els.objectivesContainer) {
   els.objectivesContainer.addEventListener('submit', (event) => {
-    if (event.target.matches('.topic-form')) {
+    if (event.target.matches('.edit-objective-form, .edit-topic-form, .edit-subtopic-form')) {
+      handleInlineEditSubmit(event, event.target);
+    } else if (event.target.matches('.topic-form')) {
       handleTopicSubmit(event, event.target);
     } else if (event.target.matches('.subtopic-form')) {
       handleSubtopicSubmit(event, event.target);
@@ -493,9 +560,12 @@ if (els.objectivesContainer) {
   els.objectivesContainer.addEventListener('change', handleCheckboxToggle);
 
   els.objectivesContainer.addEventListener('click', (event) => {
-    if (event.target.matches('.delete-btn')) {
-      handleDeleteObjective(event);
+    if (event.target.matches('.cancel-inline-edit')) {
+      event.target.closest('form').hidden = true;
+      return;
     }
+    if (event.target.matches('.delete-btn')) handleDeleteObjective(event);
+    handleItemAction(event);
   });
 }
 
@@ -518,6 +588,5 @@ if (els.resetData) {
 }
 
 window.addEventListener('hashchange', updateView);
-document.addEventListener('input', clearDateTimeError);
 render();
 updateView();
