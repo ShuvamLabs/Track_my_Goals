@@ -3981,3 +3981,377 @@ body .goals-insights .insight-topic-list {
     padding-inline: 14px;
   }
 }
+
+/* Landscape dashboard layout */
+@media (min-width: 1000px) {
+  body.dashboard-active {
+    height: 100%;
+    min-height: 100%;
+    overflow: hidden;
+  }
+
+  body.dashboard-active .app-shell {
+    width: 100%;
+    max-width: none;
+    height: 100vh;
+    min-height: 0;
+    margin: 0;
+    padding: 18px 24px;
+  }
+
+  body.dashboard-active #dashboard {
+    width: 100%;
+    min-height: 0;
+    height: 100%;
+    padding: 18px 24px;
+  }
+
+  .main-panel#dashboard {
+    display: flex;
+    flex-direction: column;
+  }
+
+  #dashboard .site-header {
+    flex: 0 0 auto;
+    height: auto;
+    min-height: 46px;
+    margin-bottom: 14px;
+    padding-bottom: 12px;
+  }
+
+  #dashboard .topbar {
+    flex: 0 0 auto;
+    margin-bottom: 14px;
+  }
+
+  #dashboard .overview-layout {
+    display: grid;
+    flex: 0 1 420px;
+    grid-template-columns: minmax(220px, 0.9fr) minmax(260px, 1fr) minmax(340px, 1.2fr);
+    grid-template-rows: minmax(0, 1fr);
+    gap: 16px;
+    width: 100%;
+    height: min(420px, calc(100vh - 160px));
+    min-height: 320px;
+    margin: 0;
+    align-items: stretch;
+  }
+
+  #dashboard .overview-layout .summary-grid {
+    grid-column: 1;
+    grid-row: 1;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    min-width: 0;
+    margin: 0;
+  }
+
+  #dashboard .pulse-card {
+    min-height: 0;
+    padding: 12px;
+    grid-template-columns: 28px minmax(0, 1fr);
+    grid-template-rows: 1fr auto;
+    align-content: stretch;
+    gap: 8px;
+  }
+
+  #dashboard .pulse-icon {
+    width: 28px;
+    height: 28px;
+    font-size: 1rem;
+  }
+
+  #dashboard .pulse-card > div {
+    align-content: center;
+    gap: 5px;
+  }
+
+  #dashboard .pulse-card strong {
+    font-size: 1.55rem;
+  }
+
+  #dashboard .pulse-card div span {
+    margin: 0;
+    font-size: 0.72rem;
+    line-height: 1.25;
+  }
+
+  #dashboard .pulse-card small {
+    grid-column: 1 / -1;
+    padding-top: 7px;
+    font-size: 0.65rem;
+    line-height: 1.25;
+  }
+
+  #dashboard .pulse-card,
+  #dashboard .pulse-card-dark {
+    background: #111718;
+    border-color: var(--border);
+  }
+
+  #dashboard .pulse-card strong {
+    color: #f4f6f1;
+  }
+
+  #dashboard .pulse-card div span,
+  #dashboard .pulse-card small {
+    color: var(--muted);
+  }
+
+  #dashboard .pulse-card-dark .pulse-icon {
+    background: rgba(198, 241, 53, 0.11);
+    color: var(--primary);
+  }
+
+  #dashboard .dashboard-goals-visual {
+    grid-column: 2;
+    grid-row: 1;
+    min-width: 0;
+    min-height: 0;
+    padding: 16px;
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    justify-items: center;
+    overflow: hidden;
+  }
+
+  #dashboard .dashboard-goals-visual h2 {
+    justify-self: stretch;
+    font-size: 1rem;
+  }
+
+  #dashboard .goals-ring {
+    width: 132px;
+    height: 132px;
+    margin-top: 8px;
+  }
+
+  #dashboard .goals-ring::after {
+    width: 100px;
+    height: 100px;
+  }
+
+  #dashboard .goals-legend {
+    width: 100%;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-self: stretch;
+    align-content: center;
+    gap: 8px 12px;
+    margin-top: 12px;
+    font-size: 0.72rem;
+  }
+
+  #dashboard .goals-legend > span:not(.goals-legend-empty) {
+    grid-template-columns: 10px minmax(0, 1fr) auto;
+    gap: 6px;
+  }
+
+  #dashboard .goals-legend .legend-goal-name {
+    overflow-wrap: anywhere;
+    text-overflow: clip;
+    white-space: normal;
+  }
+
+  #dashboard .dashboard-goals-visual > p {
+    width: 100%;
+    margin: 10px 0 0;
+    color: var(--muted);
+    font-size: 0.7rem;
+    line-height: 1.3;
+    text-align: center;
+  }
+
+  #dashboard .overview-layout .progress-overview {
+    grid-column: 3;
+    grid-row: 1;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    padding: 16px;
+    overflow: hidden;
+  }
+
+  #dashboard .progress-overview .section-head {
+    flex: 0 0 auto;
+    margin-bottom: 10px;
+  }
+
+  #dashboard .progress-overview .section-head h2 {
+    font-size: 1rem;
+  }
+
+  #dashboard .dashboard-goal-cards {
+    flex: 1 1 auto;
+    min-height: 0;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 7px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    padding: 0 4px 0 0;
+    scrollbar-color: rgba(198, 241, 53, 0.28) transparent;
+    scrollbar-width: thin;
+  }
+
+  #dashboard .dashboard-goal-cards::-webkit-scrollbar {
+    width: 4px;
+  }
+
+  #dashboard .dashboard-goal-cards::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  #dashboard .dashboard-goal-cards::-webkit-scrollbar-thumb {
+    border-radius: 999px;
+    background: rgba(198, 241, 53, 0.28);
+  }
+
+  #dashboard .dashboard-goal-card {
+    min-height: 58px;
+    padding: 9px 34px 9px 10px;
+  }
+
+  #dashboard .goal-card-heading {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  #dashboard .dashboard-goal-card h3 {
+    min-width: 0;
+    margin: 0;
+    overflow: hidden;
+    font-size: 0.8rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  #dashboard .dashboard-goal-card .goal-card-topline {
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 4px;
+    font-size: 0.68rem;
+    white-space: nowrap;
+  }
+
+  #dashboard .dashboard-goal-card .goal-card-topline strong {
+    font-size: inherit;
+  }
+
+  #dashboard .dashboard-goal-card .goal-card-progress {
+    height: 3px;
+    margin-top: 7px;
+    margin-right: 1px;
+    background: #29312d;
+  }
+
+  #dashboard .dashboard-goal-card .goal-card-progress span {
+    background: var(--primary);
+  }
+
+  #dashboard .goal-card-chevron {
+    right: 10px;
+    font-size: 1.2rem;
+  }
+
+  #dashboard #resetData {
+    border: 1px solid rgba(255, 105, 105, 0.28);
+    background: rgba(105, 27, 31, 0.2);
+    color: #e6a1a1;
+  }
+
+  #dashboard #resetData:hover,
+  #dashboard #resetData:focus-visible {
+    border-color: rgba(255, 119, 119, 0.58);
+    background: rgba(125, 31, 37, 0.34);
+    color: #ffb0b0;
+  }
+}
+
+@media (max-width: 999px) {
+  .app-shell {
+    width: 100%;
+    max-width: 1280px;
+    margin: 0 auto;
+    padding: 16px;
+  }
+
+  .main-panel {
+    min-height: 0;
+    padding: 18px;
+  }
+
+  #dashboard .overview-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    gap: 14px;
+  }
+
+  #dashboard .overview-layout .summary-grid,
+  #dashboard .dashboard-goals-visual,
+  #dashboard .overview-layout .progress-overview {
+    grid-column: 1;
+    grid-row: auto;
+  }
+
+  #dashboard .overview-layout .summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  #dashboard .dashboard-goals-visual {
+    min-height: 320px;
+  }
+
+  #dashboard .overview-layout .progress-overview {
+    height: 360px;
+    min-height: 0;
+  }
+
+  #dashboard .dashboard-goal-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 560px) {
+  #dashboard .site-header {
+    align-items: flex-start;
+  }
+
+  #dashboard .main-nav {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px 12px;
+  }
+
+  #dashboard .main-nav .profile-tab {
+    padding-left: 0;
+  }
+
+  #dashboard .main-nav .profile-tab div {
+    display: none;
+  }
+
+  #dashboard .pulse-card {
+    padding: 10px;
+  }
+}
+
+@media (max-height: 620px) and (min-width: 1000px) {
+  body.dashboard-active {
+    overflow-y: auto;
+  }
+
+  body.dashboard-active .app-shell,
+  body.dashboard-active #dashboard {
+    height: auto;
+    min-height: 100vh;
+  }
+
+  #dashboard .overview-layout {
+    height: auto;
+    min-height: 320px;
+  }
+}

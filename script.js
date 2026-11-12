@@ -188,9 +188,7 @@ function renderDashboardOverview() {
       : '<span class="goals-legend-empty">No saved goals</span>';
   }
   if (els.dashboardStatus) {
-    els.dashboardStatus.textContent = allItems.length
-      ? `${completedItems} of ${allItems.length} items completed across ${state.objectives.length} goals.`
-      : 'Add your first topic to start tracking progress.';
+    els.dashboardStatus.textContent = `${completedItems} of ${allItems.length} items completed across ${state.objectives.length} goals`;
   }
 
   if (els.dashboardGoalCards) {
@@ -200,8 +198,10 @@ function renderDashboardOverview() {
           const progress = getObjectiveProgress(objective);
           return `
             <a class="dashboard-goal-card" href="#checklist-${objective.id}" aria-label="Open ${escapeHtml(objective.name)} checklist, ${progress.done} of ${progress.total} steps complete">
-              <div class="goal-card-topline"><span>${progress.done}/${progress.total} steps</span><strong>${progress.percent}%</strong></div>
-              <h3>${escapeHtml(objective.name)}</h3>
+              <div class="goal-card-heading">
+                <h3>${escapeHtml(objective.name)}</h3>
+                <span class="goal-card-topline"><span>${progress.done}/${progress.total} steps</span><span aria-hidden="true">·</span><strong>${progress.percent}%</strong></span>
+              </div>
               <div class="goal-card-progress"><span style="width: ${progress.percent}%"></span></div>
               <span class="goal-card-chevron" aria-hidden="true">&rsaquo;</span>
             </a>
@@ -539,6 +539,7 @@ function updateView() {
   dashboardView?.classList.toggle('active', view === 'dashboard');
   goalsView?.classList.toggle('active', view === 'goals');
   profileView?.classList.toggle('active', view === 'profile');
+  document.body.classList.toggle('dashboard-active', view === 'dashboard');
   document.querySelectorAll('.nav-link').forEach((link) => link.classList.toggle('active', link.getAttribute('href') === `#${view}`));
   if (checklistTarget) {
     const objectiveDetails = checklistTarget.closest('.objective-dropdown');
