@@ -158,28 +158,31 @@ function renderDashboardOverview() {
   const allItems = state.objectives.flatMap((objective) => (objective.topics || []).flatMap((topic) => [topic, ...(topic.subtopics || [])]));
   const completedItems = allItems.filter((item) => item.done).length;
   const completion = allItems.length ? Math.round((completedItems / allItems.length) * 100) : 0;
+  const ringColors = ['#D4FF33', '#B5E34A', '#8FCB6B', '#68B99B', '#7295AE', '#9C88C7'];
 
-  if (els.dashboardCompletion) els.dashboardCompletion.textContent = `${completion}%`;
-  if (els.dashboardRingValue) els.dashboardRingValue.textContent = `${completion}%`;
+  if (els.dashboardCompletion) els.dashboardCompletion.textContent = `${completion}% Overall`;
+  if (els.dashboardRingValue) els.dashboardRingValue.textContent = String(allItems.length);
   if (els.dashboardGoalsRing) {
-    const ringColors = ['#d8e7cf', '#9bc87d', '#5d9c48', '#2d5e31'];
-    const segmentSize = state.objectives.length ? 100 / state.objectives.length : 100;
-    const segments = state.objectives.length
-      ? state.objectives.map((_, index) => {
-          const start = index * segmentSize;
-          const end = (index + 1) * segmentSize;
-          return `${ringColors[index % ringColors.length]} ${start}% ${end}%`;
-        }).join(', ')
-      : '#26302e 0 100%';
-    els.dashboardGoalsRing.style.background = `conic-gradient(${segments})`;
+    let progress = 0;
+    const segments = state.objectives.flatMap((objective, index) => {
+      const { total } = getObjectiveProgress(objective);
+      if (!total || !allItems.length) return [];
+      const start = progress;
+      progress += (total / allItems.length) * 100;
+      return [`${ringColors[index % ringColors.length]} ${start}% ${progress}%`];
+    });
+    els.dashboardGoalsRing.style.background = segments.length
+      ? `conic-gradient(${segments.join(', ')})`
+      : '#26302e';
+    els.dashboardGoalsRing.setAttribute('aria-label', `${allItems.length} total steps across ${state.objectives.length} goals`);
   }
   if (els.dashboardGoalsLegend) {
-    const goalColors = ['legend-swatch-light', 'legend-swatch-mid', 'legend-swatch-green', 'legend-swatch-dark'];
     els.dashboardGoalsLegend.innerHTML = state.objectives.length
       ? state.objectives.map((objective, index) => `
           <span title="${escapeHtml(objective.name)}">
-            <i class="legend-swatch ${goalColors[index % goalColors.length]}"></i>
-            ${escapeHtml(objective.name)}
+            <i class="legend-swatch" style="--goal-color: ${ringColors[index % ringColors.length]}"></i>
+            <span class="legend-goal-name">${escapeHtml(objective.name)}</span>
+            <small>${getObjectiveProgress(objective).total}</small>
           </span>
         `).join('')
       : '<span class="goals-legend-empty">No saved goals</span>';
@@ -196,11 +199,12 @@ function renderDashboardOverview() {
       ? visibleGoals.map((objective) => {
           const progress = getObjectiveProgress(objective);
           return `
-            <article class="dashboard-goal-card">
-              <div class="goal-card-topline"><span>Goal completion</span><strong>${progress.percent}%</strong></div>
+            <a class="dashboard-goal-card" href="#checklist-${objective.id}" aria-label="Open ${escapeHtml(objective.name)} checklist, ${progress.done} of ${progress.total} steps complete">
+              <div class="goal-card-topline"><span>${progress.done}/${progress.total} steps</span><strong>${progress.percent}%</strong></div>
               <h3>${escapeHtml(objective.name)}</h3>
               <div class="goal-card-progress"><span style="width: ${progress.percent}%"></span></div>
-            </article>
+              <span class="goal-card-chevron" aria-hidden="true">&rsaquo;</span>
+            </a>
           `;
         }).join('')
       : '<div class="empty-state">No goals yet. Open Goals to add your first one.</div>';
@@ -319,7 +323,7 @@ function renderObjectives() {
                 </div>
               </div>
 
-              <details class="topics-dropdown" data-dropdown-key="topics-${objective.id}">
+              <details class="topics-dropdown" id="checklist-${objective.id}" data-dropdown-key="topics-${objective.id}">
                 <summary>Topics (${topics.length})</summary>
                 <div class="topics-list">${topicMarkup}</div>
               </details>
@@ -529,11 +533,19 @@ function render() {
 }
 
 function updateView() {
-  const view = window.location.hash.replace('#', '') || 'dashboard';
+  const hash = window.location.hash.slice(1);
+  const checklistTarget = hash.startsWith('checklist-') ? document.getElementById(hash) : null;
+  const view = checklistTarget ? 'goals' : hash || 'dashboard';
   dashboardView?.classList.toggle('active', view === 'dashboard');
   goalsView?.classList.toggle('active', view === 'goals');
   profileView?.classList.toggle('active', view === 'profile');
   document.querySelectorAll('.nav-link').forEach((link) => link.classList.toggle('active', link.getAttribute('href') === `#${view}`));
+  if (checklistTarget) {
+    const objectiveDetails = checklistTarget.closest('.objective-dropdown');
+    if (objectiveDetails) objectiveDetails.open = true;
+    checklistTarget.open = true;
+    requestAnimationFrame(() => checklistTarget.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  }
 }
 
 // Event Listeners

@@ -3666,3 +3666,318 @@ body .goals-insights .insight-topic-list {
 .edit-objective-form input:first-child {
   flex: 1;
 }
+
+/* Dashboard overview refinements */
+:root {
+  --primary: #C6F135;
+  --accent: #C6F135;
+}
+
+.overview-layout {
+  grid-template-columns: minmax(0, 1.08fr) minmax(320px, 0.92fr);
+  grid-template-rows: auto minmax(250px, 1fr);
+  gap: 14px;
+  align-items: stretch;
+}
+
+.overview-layout .summary-grid {
+  grid-column: 1;
+  grid-row: 1;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  align-items: stretch;
+  margin: 0;
+}
+
+.overview-layout .pulse-card {
+  min-height: 106px;
+  padding: 14px;
+  grid-template-columns: 34px minmax(0, 1fr);
+  grid-template-rows: auto auto;
+  align-content: start;
+  align-items: start;
+  gap: 0 11px;
+}
+
+.overview-layout .pulse-card > div {
+  align-content: start;
+  gap: 4px;
+}
+
+.overview-layout .pulse-card strong {
+  font-size: 1.55rem;
+  line-height: 1;
+}
+
+.overview-layout .pulse-card div span,
+.overview-layout .pulse-card small {
+  color: var(--muted);
+  font-size: 0.78rem;
+  font-weight: 500;
+}
+
+.overview-layout .pulse-card small {
+  grid-column: 2;
+  padding: 5px 0 0;
+  border: 0;
+}
+
+.overview-layout .pulse-card-dark {
+  background: #111718;
+  border-color: var(--border);
+}
+
+.overview-layout .pulse-card-dark strong {
+  color: var(--text);
+}
+
+.overview-layout .pulse-card-dark div span,
+.overview-layout .pulse-card-dark small {
+  color: var(--muted);
+}
+
+.overview-layout .pulse-card-dark .pulse-icon {
+  background: rgba(198, 241, 53, 0.11);
+  color: var(--primary);
+}
+
+.dashboard-goals-visual {
+  grid-column: 1;
+  grid-row: 2;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 16px 18px;
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  align-content: start;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: rgba(17, 23, 24, 0.94);
+}
+
+.dashboard-goals-visual h2 {
+  margin: 0;
+  color: var(--text);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.goals-ring {
+  width: 148px;
+  height: 148px;
+  margin: 10px auto 0;
+  border: 0;
+  box-shadow: 0 0 28px rgba(198, 241, 53, 0.08);
+}
+
+.goals-ring::after {
+  z-index: 0;
+  width: 112px;
+  height: 112px;
+  background: #111718;
+}
+
+.goals-ring > span {
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  gap: 2px;
+  color: var(--muted);
+}
+
+.goals-ring > span strong {
+  color: var(--text);
+  font-size: 1.6rem;
+  line-height: 1;
+}
+
+.goals-ring > span small {
+  font-size: 0.68rem;
+  font-weight: 600;
+}
+
+.goals-legend {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-content: start;
+  gap: 9px 16px;
+  margin: 14px 0 0;
+  font-size: 0.82rem;
+}
+
+.goals-legend > span:not(.goals-legend-empty) {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 10px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.goals-legend .legend-goal-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.goals-legend small {
+  color: var(--muted);
+  font-size: 0.74rem;
+}
+
+.legend-swatch {
+  width: 10px;
+  height: 10px;
+  border: 0;
+  border-radius: 3px;
+  background: var(--goal-color);
+}
+
+.goals-legend-empty {
+  grid-column: 1 / -1;
+  color: var(--muted);
+}
+
+.overview-layout .progress-overview {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  height: auto;
+  min-height: 100%;
+  padding: 19px;
+  align-self: stretch;
+  border-radius: 12px;
+}
+
+.progress-overview .section-head {
+  margin-bottom: 12px;
+}
+
+.progress-overview .section-head h2 {
+  font-size: 1.08rem;
+}
+
+.metric-chip {
+  flex: 0 0 auto;
+  border-color: rgba(198, 241, 53, 0.32);
+  color: var(--primary);
+}
+
+.dashboard-goal-cards {
+  flex: 1 1 auto;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  margin-top: 0;
+  padding: 0 2px 0 0;
+}
+
+.dashboard-goal-card {
+  position: relative;
+  min-height: 0;
+  padding: 11px 38px 11px 12px;
+  border-radius: 8px;
+  color: var(--text);
+  text-decoration: none;
+  transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.18s ease;
+}
+
+.dashboard-goal-card:hover,
+.dashboard-goal-card:focus-visible {
+  border-color: rgba(198, 241, 53, 0.58);
+  background: rgba(198, 241, 53, 0.045);
+  outline: none;
+}
+
+.dashboard-goal-card:hover {
+  transform: translateX(2px);
+}
+
+.dashboard-goal-card:focus-visible {
+  box-shadow: 0 0 0 2px rgba(198, 241, 53, 0.18);
+}
+
+.dashboard-goal-card .goal-card-topline {
+  align-items: center;
+  font-size: 0.78rem;
+}
+
+.dashboard-goal-card .goal-card-topline strong {
+  color: var(--primary);
+  font-size: 0.8rem;
+}
+
+.dashboard-goal-card h3 {
+  margin: 5px 0 0;
+  font-size: 0.92rem;
+}
+
+.dashboard-goal-card .goal-card-progress {
+  height: 4px;
+  margin: 8px 0 0;
+}
+
+.goal-card-chevron {
+  position: absolute;
+  top: 50%;
+  right: 14px;
+  color: var(--muted);
+  font-size: 1.45rem;
+  line-height: 1;
+  transform: translateY(-50%);
+}
+
+.dashboard-goal-card:hover .goal-card-chevron,
+.dashboard-goal-card:focus-visible .goal-card-chevron {
+  color: var(--primary);
+}
+
+.progress-overview > p {
+  margin: 10px 0 0;
+  font-size: 0.76rem;
+}
+
+.secondary-btn {
+  transition: color 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
+}
+
+.secondary-btn:hover,
+.secondary-btn:focus-visible {
+  border-color: rgba(255, 119, 119, 0.55);
+  background: rgba(255, 119, 119, 0.07);
+  color: #ff9999;
+}
+
+@media (max-width: 900px) {
+  .overview-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+  }
+
+  .overview-layout .summary-grid,
+  .dashboard-goals-visual,
+  .overview-layout .progress-overview {
+    grid-column: 1;
+    grid-row: auto;
+  }
+
+  .overview-layout .progress-overview {
+    min-height: 0;
+  }
+
+  .dashboard-goal-cards {
+    flex: 0 1 auto;
+    max-height: 440px;
+  }
+}
+
+@media (max-width: 520px) {
+  .goals-legend {
+    column-gap: 10px;
+    font-size: 0.76rem;
+  }
+
+  .dashboard-goals-visual {
+    padding-inline: 14px;
+  }
+}
