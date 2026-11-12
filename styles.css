@@ -4006,7 +4006,7 @@ body .goals-insights .insight-topic-list {
     padding: 18px 24px;
   }
 
-  .main-panel#dashboard {
+  .main-panel#dashboard.active {
     display: flex;
     flex-direction: column;
   }
