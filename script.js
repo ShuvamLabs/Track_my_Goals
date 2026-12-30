@@ -169,7 +169,12 @@ function renderDashboardOverview() {
       if (!total || !allItems.length) return [];
       const start = progress;
       progress += (total / allItems.length) * 100;
-      return [`${ringColors[index % ringColors.length]} ${start}% ${progress}%`];
+      const separator = Math.min(1.2, (progress - start) * 0.12);
+      const colorEnd = progress - separator;
+      return [
+        `${ringColors[index % ringColors.length]} ${start}% ${colorEnd}%`,
+        `#111718 ${colorEnd}% ${progress}%`
+      ];
     });
     els.dashboardGoalsRing.style.background = segments.length
       ? `conic-gradient(${segments.join(', ')})`
